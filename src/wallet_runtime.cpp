@@ -33,6 +33,8 @@
 extern "C" {
 #include "monero_wallet2_api_c.h"
 }
+// logos-monero-nix's calls beside monero_c's, in the same library.
+#include "logos_wallet2_ext.h"
 
 using json = nlohmann::json;
 namespace fs = std::filesystem;
@@ -136,6 +138,17 @@ bool parseAtomic(const std::string& s, uint64_t& out) {
 }
 
 json err(const std::string& msg) { return json{{"ok", false}, {"error", msg}}; }
+
+json ok(json result) { return json{{"ok", true}, {"result", std::move(result)}}; }
+
+// A read that would wait past kReadWait: a build holds the wallet.
+const char* const kBusy = "the wallet is busy (building a transaction); try again";
+
+// The wallet's last error, or `fallback` when it recorded none.
+json walletErr(void* w, const char* fallback) {
+    const std::string e = take(MONERO_Wallet_errorString(w));
+    return err(e.empty() ? fallback : e);
+}
 
 // A JSON null reads as empty: the node module may send one.
 std::string str(const json& j, const char* key) {
@@ -1082,6 +1095,95 @@ json WalletRuntime::revealViewKey(const std::string& password) {
     if (!verifyPassword(password)) return err("wrong password");
     return json{{"ok", true}, {"result", json{{"viewKey", take(MONERO_Wallet_secretViewKey(m_wallet))},
                                               {"address", take(MONERO_Wallet_address(m_wallet, 0, 0))}}}};
+}
+
+// Same discipline as revealSeed(). wallet2 keeps a transaction's keys only in the wallet that
+// built it, and getTxKey writes them as wallet RPC get_tx_key does: main key, then additional.
+json WalletRuntime::revealTxKey(const std::string& password, const std::string& txid) {
+    if (txid.size() != 64 || !looksLikeTxid(txid)) return err("txid must be 64 hex characters");
+    std::shared_lock<std::shared_timed_mutex> h(m_handleMu, kReadWait);
+    if (!h.owns_lock()) return err(kBusy);
+    if (!m_wallet) return err("no wallet open");
+    if (!verifyPassword(password)) return err("wrong password");
+    const std::string key = take(MONERO_Wallet_getTxKey(m_wallet, txid.c_str()));
+    if (key.empty()) return walletErr(m_wallet, "no tx key for this transaction");
+    return ok(json{{"txid", txid}, {"txKey", key}});
+}
+
+// Same discipline as revealSeed(). wallet2's export_key_images, through logos-monero-nix's
+// LOGOS_Wallet_exportSignedKeyImages: monero_c exports key images only encrypted.
+json WalletRuntime::exportSignedKeyImages(const std::string& password, bool all) {
+    std::shared_lock<std::shared_timed_mutex> h(m_handleMu, kReadWait);
+    if (!h.owns_lock()) return err(kBusy);
+    if (!m_wallet) return err("no wallet open");
+    if (!verifyPassword(password)) return err("wrong password");
+    if (MONERO_Wallet_watchOnly(m_wallet)) return err("a view-only wallet cannot sign key images");
+    uint64_t offset = 0;
+    const char* raw = LOGOS_Wallet_exportSignedKeyImages(m_wallet, all, ",", &offset);
+    if (!raw) return walletErr(m_wallet, "exporting key images failed");
+    const std::string joined = take(raw);   // always malloc'd, even empty
+    json list = json::array();
+    for (size_t start = 0; start < joined.size();) {
+        size_t comma = joined.find(',', start);
+        if (comma == std::string::npos) comma = joined.size();
+        // "<key image>:<signature>", 32 and 64 bytes in hex.
+        const std::string one = joined.substr(start, comma - start);
+        if (one.size() != 64 + 1 + 128 || one[64] != ':') return err("malformed key image export");
+        list.push_back(json{{"keyImage", one.substr(0, 64)}, {"signature", one.substr(65)}});
+        start = comma + 1;
+    }
+    return ok(json{{"offset", offset}, {"signedKeyImages", list}});
+}
+
+// wallet2's transfers through monero_c's Coins, which reads them under wallet2's own lock. The
+// Coins object is the wallet's one: m_coinsMu keeps a second reader from refreshing it (which
+// frees every row) under the first.
+json WalletRuntime::receivedOutputs() {
+    std::shared_lock<std::shared_timed_mutex> h(m_handleMu, kReadWait);
+    if (!h.owns_lock()) return err(kBusy);
+    if (!m_wallet) return err("no wallet open");
+    std::lock_guard<std::mutex> c(m_coinsMu);
+    void* coins = MONERO_Wallet_coins(m_wallet);
+    if (!coins) return err("the wallet has no outputs view");
+    MONERO_Coins_refresh(coins);
+    json out = json::array();
+    const int n = MONERO_Coins_count(coins);
+    for (int i = 0; i < n; ++i) {
+        void* ci = MONERO_Coins_coin(coins, i);
+        if (!ci) return err("an output could not be read");
+        // As incoming_transfers: an unknown key image (a view-only wallet's) is empty, not zeros.
+        const std::string keyImage = take(MONERO_CoinsInfo_keyImage(ci));
+        out.push_back(json{
+            {"index", i},
+            {"txid", take(MONERO_CoinsInfo_hash(ci))},
+            {"outputIndex", MONERO_CoinsInfo_internalOutputIndex(ci)},
+            {"pubKey", take(MONERO_CoinsInfo_pubKey(ci))},
+            {"keyImage", MONERO_CoinsInfo_keyImageKnown(ci) ? keyImage : std::string()},
+            {"amount", std::to_string(MONERO_CoinsInfo_amount(ci))},
+            {"account", MONERO_CoinsInfo_subaddrAccount(ci)},
+            {"subaddrIndex", MONERO_CoinsInfo_subaddrIndex(ci)},
+            {"spent", MONERO_CoinsInfo_spent(ci)},
+            {"frozen", MONERO_CoinsInfo_frozen(ci)},
+            {"unlocked", MONERO_CoinsInfo_unlocked(ci)},
+            {"blockHeight", MONERO_CoinsInfo_blockHeight(ci)},
+            {"globalIndex", MONERO_CoinsInfo_globalOutputIndex(ci)}});
+    }
+    return ok(out);
+}
+
+// Same discipline as revealSeed(). wallet2::sign with the spend key, as wallet RPC sign. monero_c
+// aborts the process if wallet2 throws, and wallet2 signs a view-only wallet's zero spend key
+// without complaint, so that is refused here.
+json WalletRuntime::signMessage(const std::string& password, const std::string& message, const std::string& address) {
+    std::shared_lock<std::shared_timed_mutex> h(m_handleMu, kReadWait);
+    if (!h.owns_lock()) return err(kBusy);
+    if (!m_wallet) return err("no wallet open");
+    if (!verifyPassword(password)) return err("wrong password");
+    if (MONERO_Wallet_watchOnly(m_wallet)) return err("a view-only wallet has no spend key to sign with");
+    const std::string signature = take(MONERO_Wallet_signMessage(m_wallet, message.c_str(), address.c_str()));
+    if (signature.empty()) return walletErr(m_wallet, "signing failed");
+    const std::string signer = address.empty() ? take(MONERO_Wallet_address(m_wallet, 0, 0)) : address;
+    return ok(json{{"address", signer}, {"signature", signature}});
 }
 
 json WalletRuntime::listWallets() {
