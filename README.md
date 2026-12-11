@@ -18,6 +18,43 @@ they are **tickets** served by a worker thread: `startJob(kind, params)` → `jo
 `dispose_transaction`, `change_password`. Reads (`status`, `balance`, `address`, `subaddresses`,
 `history`, `addressValid`, …) answer directly. Amounts are **decimal strings of atomic units**.
 
+## Proofs for others: transaction keys, signed key images, received outputs, signatures
+
+Four calls give what a third party needs to check this wallet's payments, outputs and ownership,
+as `monero-wallet-rpc` gives it (for a bridge, say, that proves payments into and out of a reserve
+wallet, watches for spends of its outputs, and has the reserve's owner sign for it). All but
+`receivedOutputs` re-check the password, as `revealViewKey` does: they spend nothing, but only
+the owner should hand them out.
+
+| call | wallet RPC | returns |
+|---|---|---|
+| `revealTxKey(password, txid)` | `get_tx_key` | `{ txid, txKey }` |
+| `exportSignedKeyImages(password, all)` | `export_key_images` | `{ offset, signedKeyImages: [ { keyImage, signature } ] }` |
+| `receivedOutputs()` | `incoming_transfers` (`all`) | `[ { index, txid, outputIndex, pubKey, keyImage, amount, account, subaddrIndex, spent, frozen, unlocked, blockHeight, globalIndex } ]` |
+| `signMessage(password, message, address)` | `sign` (`signature_type: "spend"`) | `{ address, signature }` |
+
+- `txKey` is the transaction's secret key followed by its additional keys (one per output, when
+  it pays subaddresses), in hex: wallet RPC's `tx_key`, byte for byte. Only the wallet that sent
+  the transaction has it.
+- `signedKeyImages` lists each received output's key image with its signature by the output's
+  secret key, 64 bytes (`c` then `r`), in hex: wallet RPC's `key_image` and `signature`. `all`
+  exports every output, otherwise those from the first whose key image was requested. A view-only
+  wallet has no keys to sign with and is refused. monero_c exports key images only encrypted, so
+  this goes through `LOGOS_Wallet_exportSignedKeyImages`, which
+  [marclawclaw/logos-monero-nix](https://github.com/marclawclaw/logos-monero-nix) adds to the library.
+- `receivedOutputs` lists every output of every account in wallet2's transfer order, so entry
+  `i` of `signedKeyImages` is output `offset + i`. `pubKey` is the output's one-time public key,
+  `outputIndex` its index in its transaction, `keyImage` empty while unknown, `amount` a decimal
+  string; the other fields are `incoming_transfers`' (`account` and `subaddrIndex` its
+  `subaddr_index`).
+
+- `signature` is wallet2's `SigV2…` signature of `message` with the spend key of `address` (empty:
+  the primary address; otherwise one of this wallet's subaddresses), as `sign` returns it and
+  `verify` checks it. A view-only wallet has no spend key and is refused.
+
+All four answer directly and say the wallet is busy rather than wait out a transaction build.
+`tools/wallet-proofs/` checks them against `monero-wallet-rpc` on regtest (see `tools/README.md`).
+
 `deleteWallet(name)` removes a wallet's files for good, answering directly: `<name>`,
 `<name>.address.txt`, then `<name>.keys` last, so a failure part-way leaves the wallet listed and
 the call can be retried. It is refused while that wallet is open, opening or closing, or while a
@@ -146,10 +183,11 @@ JSON_INC=$(nix build --no-link --print-out-paths nixpkgs#nlohmann_json)/include 
 ## The library
 
 `libmonero_wallet2_api_c.{dylib,so,dll}` is built from source by
-[logos-monero-nix](https://github.com/logos-co/logos-monero-nix) for every target (darwin arm64/x64, linux arm64/x64,
+[logos-monero-nix](https://github.com/logos-co/logos-monero-nix) (here [marclawclaw's fork](https://github.com/marclawclaw/logos-monero-nix)) for every target (darwin arm64/x64, linux arm64/x64,
 mingw x64): Monero at monero_c's pin with monero_c's patches, and monero_c's own wallet2 shim.
 It exports the same `MONERO_*` API as the upstream prebuilt it replaced (357 on Linux and
-Windows, 354 on darwin). It is **LGPL-3.0** and is linked **dynamically** as a separate shared
+Windows, 354 on darwin), and one `LOGOS_*` call of its own (`logos_wallet2_ext.h`, copied in
+`lib/`). It is **LGPL-3.0** and is linked **dynamically** as a separate shared
 object beside the plugin, never statically — a user may substitute a modified copy by replacing
 that file, and the exact source and build recipe are public.
 

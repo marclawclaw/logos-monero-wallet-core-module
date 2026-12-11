@@ -107,6 +107,38 @@ public:
     /// The secret view key, same discipline as revealSeed().
     StdLogosResult revealViewKey(const std::string& password);
 
+    /// The secret key of a transaction this wallet sent, same discipline as revealSeed(). Returns
+    /// `{ txid, txKey }`: `txKey` is the main key followed by any additional keys (one per output,
+    /// when the transaction pays subaddresses), 32 bytes each, as one hex string, byte for byte
+    /// the `tx_key` of wallet RPC `get_tx_key`. With it anyone can prove, or check, what the
+    /// transaction paid to an address: hand it only to whom the payment is proven.
+    StdLogosResult revealTxKey(const std::string& password, const std::string& txid);
+
+    /// The key image of each output this wallet received, signed with that output's secret key,
+    /// same discipline as revealSeed(): wallet RPC `export_key_images`, unencrypted. `all` exports
+    /// every output, otherwise those from the first whose key image was requested. Returns
+    /// `{ offset, signedKeyImages: [ { keyImage, signature } ] }`, in transfer order: entry `i` is
+    /// receivedOutputs()' output `offset + i`. Hex; a signature is 64 bytes, c then r, byte for
+    /// byte wallet RPC's `signature`. The key images show when each output is spent: hand them
+    /// only to whom that may be known. Fails for a view-only wallet.
+    StdLogosResult exportSignedKeyImages(const std::string& password, bool all);
+
+    /// Every output this wallet received, every account, in transfer order: wallet RPC
+    /// `incoming_transfers` with `transfer_type: "all"`, plus each output's index in its
+    /// transaction. Returns `[ { index, txid, outputIndex, pubKey, keyImage, amount, account,
+    /// subaddrIndex, spent, frozen, unlocked, blockHeight, globalIndex } ]`: `pubKey` is the
+    /// output's one-time public key and `keyImage` its key image (empty while unknown), both hex;
+    /// `amount` a decimal string. No key material, but the history of every coin the wallet holds.
+    StdLogosResult receivedOutputs();
+
+    /// A signature of `message` with the spend key of `address`, this wallet's (empty: the
+    /// primary address), same discipline as revealSeed(): wallet RPC `sign` with
+    /// `signature_type: "spend"`. Returns `{ address, signature }`, `signature` a `SigV2…` string,
+    /// as `sign` returns it and `verify` checks it. It proves to anyone that the holder of
+    /// `address`'s spend key signed `message`: sign only what you mean to vouch for. Fails for a
+    /// view-only wallet, which has no spend key.
+    StdLogosResult signMessage(const std::string& password, const std::string& message, const std::string& address);
+
     /// Wallet names present in this instance's wallets directory.
     LogosList listWallets();
     bool walletExists(const std::string& name);

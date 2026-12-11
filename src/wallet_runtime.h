@@ -50,6 +50,10 @@ public:
     bool addressValid(const std::string& addr, const std::string& network);
     nlohmann::json revealSeed(const std::string& password);
     nlohmann::json revealViewKey(const std::string& password);
+    nlohmann::json revealTxKey(const std::string& password, const std::string& txid);
+    nlohmann::json exportSignedKeyImages(const std::string& password, bool all);
+    nlohmann::json receivedOutputs();
+    nlohmann::json signMessage(const std::string& password, const std::string& message, const std::string& address);
     nlohmann::json listWallets();
     bool walletExists(const std::string& name);
     nlohmann::json deleteWallet(const std::string& name);
@@ -122,6 +126,8 @@ private:
     void* m_wm = nullptr;
     void* m_wallet = nullptr;
     std::map<std::string, void*> m_pendingTx;   // txHandle -> PendingTransaction*
+    // wallet2's one Coins object: its refresh() frees the rows a concurrent reader is walking.
+    std::mutex m_coinsMu;
     uint64_t m_nextTx = 1;
 
     mutable std::mutex m_stateMu;

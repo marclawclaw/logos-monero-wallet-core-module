@@ -99,6 +99,17 @@ bool MoneroWalletCoreImpl::addressValid(const std::string& addr, const std::stri
 }
 StdLogosResult MoneroWalletCoreImpl::revealSeed(const std::string& password) { return fromJson(m_rt->revealSeed(password)); }
 StdLogosResult MoneroWalletCoreImpl::revealViewKey(const std::string& password) { return fromJson(m_rt->revealViewKey(password)); }
+StdLogosResult MoneroWalletCoreImpl::revealTxKey(const std::string& password, const std::string& txid) {
+    return fromJson(m_rt->revealTxKey(password, txid));
+}
+StdLogosResult MoneroWalletCoreImpl::exportSignedKeyImages(const std::string& password, bool all) {
+    return fromJson(m_rt->exportSignedKeyImages(password, all));
+}
+StdLogosResult MoneroWalletCoreImpl::receivedOutputs() { return fromJson(m_rt->receivedOutputs()); }
+StdLogosResult MoneroWalletCoreImpl::signMessage(const std::string& password, const std::string& message,
+                                                 const std::string& address) {
+    return fromJson(m_rt->signMessage(password, message, address));
+}
 LogosList MoneroWalletCoreImpl::listWallets() { return m_rt->listWallets(); }
 bool MoneroWalletCoreImpl::walletExists(const std::string& name) { return m_rt->walletExists(name); }
 StdLogosResult MoneroWalletCoreImpl::deleteWallet(const std::string& name) { return fromJson(m_rt->deleteWallet(name)); }

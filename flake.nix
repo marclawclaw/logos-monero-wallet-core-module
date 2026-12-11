@@ -4,8 +4,9 @@
   inputs = {
     logos-module-builder.url = "github:logos-co/logos-module-builder";
     # Monero built from source: the wallet2 C ABI, from the same tree as the family's daemon.
+    # marclawclaw's fork adds LOGOS_Wallet_exportSignedKeyImages, which exportSignedKeyImages needs.
     logos-monero-nix = {
-      url = "github:logos-co/logos-monero-nix";
+      url = "github:marclawclaw/logos-monero-nix";
       inputs.logos-nix.follows = "logos-module-builder/logos-nix";
       inputs.nixpkgs.follows = "logos-module-builder/nixpkgs";
     };
