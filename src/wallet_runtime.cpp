@@ -678,6 +678,12 @@ json WalletRuntime::doOpenLike(const std::shared_ptr<Job>& job) {
     // (P0: it puts the scan start at ~3.6M on a 76-block fakechain).
     if (network == "regtest" && k != "open_wallet") MONERO_Wallet_setRefreshFromBlockHeight(w, 0);
 
+    // A regtest chain jumps to the last hard fork at height 1, which wallet2 refuses against the
+    // mainnet schedule it checks blocks by: refresh would stop at height 1 (incorrect_fork_version),
+    // as monero-wallet-rpc does without --allow-mismatched-daemon-version. Not kept in the wallet
+    // file, so set on every open.
+    if (network == "regtest") LOGOS_Wallet_setAllowMismatchedDaemonVersion(w, true);
+
     const bool ok = MONERO_Wallet_init(w, hostPort(dialUrl).c_str(), 0, "", "", false, false, dialProxy.c_str());
     if (!ok) {
         const std::string e = take(MONERO_Wallet_errorString(w));
@@ -685,6 +691,11 @@ json WalletRuntime::doOpenLike(const std::shared_ptr<Job>& job) {
         setState(State::NoWallet, e);
         return err("init failed: " + e);
     }
+    // Again after init, on every regtest open: the start set above lives in the .keys file, which
+    // wallet2 wrote at creation with its mainnet estimate and does not rewrite on store; reopened,
+    // a wallet that had not synced past height 1 takes that estimate, and init (isNewWallet) then
+    // the daemon's height: either way it would skip every block mined since. Regtest is small.
+    if (network == "regtest") MONERO_Wallet_setRefreshFromBlockHeight(w, 0);
     m_boundDaemon = hostPort(dialUrl);
     m_boundProxy = dialProxy;
     if (route == Route::WaitingForTor) MONERO_Wallet_setOffline(w, true);
