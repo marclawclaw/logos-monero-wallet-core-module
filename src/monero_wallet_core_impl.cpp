@@ -2,6 +2,8 @@
 
 #include <filesystem>
 
+#include <logos_caller.h>
+
 #include "logos_sdk.h"
 #include "wallet_runtime.h"
 
@@ -15,6 +17,16 @@ StdLogosResult fromJson(const json& j) {
         return {true, v.contains("result") ? v["result"] : v};
     }
     return {false, {}, j.value("error", std::string("unknown error"))};
+}
+
+// The one module the password-free automation calls answer: it grants them per wallet, to a
+// module the wallet's custodian named. Read on the dispatching thread, at the top of the handler.
+const char* const kAutomationCaller = "monero_wallet_backend";
+
+bool automationCaller() { return logos::currentCaller().isModule(kAutomationCaller); }
+
+StdLogosResult notAutomationCaller() {
+    return {false, {}, std::string("not authorized: only ") + kAutomationCaller + " may call this"};
 }
 }
 
@@ -109,6 +121,27 @@ StdLogosResult MoneroWalletCoreImpl::receivedOutputs() { return fromJson(m_rt->r
 StdLogosResult MoneroWalletCoreImpl::signMessage(const std::string& password, const std::string& message,
                                                  const std::string& address) {
     return fromJson(m_rt->signMessage(password, message, address));
+}
+StdLogosResult MoneroWalletCoreImpl::revealViewKeyUnlocked(const std::string& wallet) {
+    if (!automationCaller()) return notAutomationCaller();
+    return fromJson(m_rt->revealViewKeyUnlocked(wallet));
+}
+StdLogosResult MoneroWalletCoreImpl::revealTxKeyUnlocked(const std::string& wallet, const std::string& txid) {
+    if (!automationCaller()) return notAutomationCaller();
+    return fromJson(m_rt->revealTxKeyUnlocked(wallet, txid));
+}
+StdLogosResult MoneroWalletCoreImpl::exportSignedKeyImagesUnlocked(const std::string& wallet, bool all) {
+    if (!automationCaller()) return notAutomationCaller();
+    return fromJson(m_rt->exportSignedKeyImagesUnlocked(wallet, all));
+}
+StdLogosResult MoneroWalletCoreImpl::receivedOutputsUnlocked(const std::string& wallet) {
+    if (!automationCaller()) return notAutomationCaller();
+    return fromJson(m_rt->receivedOutputsUnlocked(wallet));
+}
+StdLogosResult MoneroWalletCoreImpl::signMessageUnlocked(const std::string& wallet, const std::string& message,
+                                                         const std::string& address) {
+    if (!automationCaller()) return notAutomationCaller();
+    return fromJson(m_rt->signMessageUnlocked(wallet, message, address));
 }
 LogosList MoneroWalletCoreImpl::listWallets() { return m_rt->listWallets(); }
 bool MoneroWalletCoreImpl::walletExists(const std::string& name) { return m_rt->walletExists(name); }
