@@ -55,6 +55,11 @@ the owner should hand them out.
 All four answer directly and say the wallet is busy rather than wait out a transaction build.
 `tools/wallet-proofs/` checks them against `monero-wallet-rpc` on regtest (see `tools/README.md`).
 
+On `regtest` a wallet refreshes from a fakechain: it accepts blocks whose hard fork version is not
+mainnet's at their height (`LOGOS_Wallet_setAllowMismatchedDaemonVersion`, monero-wallet-rpc's
+`--allow-mismatched-daemon-version`), and scans from height 0 on every open, since wallet2 keeps its
+creation-time mainnet height estimate in the `.keys` file and would skip the whole chain.
+
 `deleteWallet(name)` removes a wallet's files for good, answering directly: `<name>`,
 `<name>.address.txt`, then `<name>.keys` last, so a failure part-way leaves the wallet listed and
 the call can be retried. It is refused while that wallet is open, opening or closing, or while a
