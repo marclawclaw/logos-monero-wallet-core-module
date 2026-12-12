@@ -55,6 +55,24 @@ the owner should hand them out.
 All four answer directly and say the wallet is busy rather than wait out a transaction build.
 `tools/wallet-proofs/` checks them against `monero-wallet-rpc` on regtest (see `tools/README.md`).
 
+### Without the password, for the wallet backend's automation (testnet)
+
+This fork adds the same five calls unlocked by naming the open wallet instead of by its password:
+`revealViewKeyUnlocked(wallet)`, `revealTxKeyUnlocked(wallet, txid)`,
+`exportSignedKeyImagesUnlocked(wallet, all)`, `receivedOutputsUnlocked(wallet)` and
+`signMessageUnlocked(wallet, message, address)`, with the same replies. They answer
+`monero_wallet_backend` only (`logos::currentCaller()`; the host and every other module are
+refused as `not authorized`), and only for `wallet`, the open wallet, checked under the wallet
+lock: once the custodian closes it, or opens another, they refuse. The backend serves them to a
+module the wallet's custodian granted automation on that wallet; see its `docs/automation.md`.
+`create_transaction` also takes `wallet`, refused unless it names the open wallet.
+
+This is acceptable on testnet only. A wallet open while automation is granted is **hot**: a module
+the backend serves can read its view key, sign with its spend key and, with payouts granted, send.
+The caller check rests on the caller identity the host reports, and until Logos core grants
+per-method capabilities (LOGOS-MODULE-CAPABILITY-AUTHORITY) the password forms stay callable by any
+module that has the password. For mainnet these calls become per-method grants to the backend alone.
+
 On `regtest` a wallet refreshes from a fakechain: it accepts blocks whose hard fork version is not
 mainnet's at their height (`LOGOS_Wallet_setAllowMismatchedDaemonVersion`, monero-wallet-rpc's
 `--allow-mismatched-daemon-version`), and scans from height 0 on every open, since wallet2 keeps its

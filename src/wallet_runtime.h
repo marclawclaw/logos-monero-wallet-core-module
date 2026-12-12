@@ -54,6 +54,16 @@ public:
     nlohmann::json exportSignedKeyImages(const std::string& password, bool all);
     nlohmann::json receivedOutputs();
     nlohmann::json signMessage(const std::string& password, const std::string& message, const std::string& address);
+
+    // The same five, unlocked by naming the open wallet instead of by its password: for
+    // monero_wallet_backend's automation path, which the module checks the caller of. `wallet`
+    // must be the open wallet's name, checked under the handle lock, so a wallet closed and
+    // another opened in between is refused rather than read.
+    nlohmann::json revealViewKeyUnlocked(const std::string& wallet);
+    nlohmann::json revealTxKeyUnlocked(const std::string& wallet, const std::string& txid);
+    nlohmann::json exportSignedKeyImagesUnlocked(const std::string& wallet, bool all);
+    nlohmann::json receivedOutputsUnlocked(const std::string& wallet);
+    nlohmann::json signMessageUnlocked(const std::string& wallet, const std::string& message, const std::string& address);
     nlohmann::json listWallets();
     bool walletExists(const std::string& name);
     nlohmann::json deleteWallet(const std::string& name);
@@ -103,6 +113,20 @@ private:
 
     std::string walletPath(const std::string& name) const;
     bool verifyPassword(const std::string& password);
+
+    /// What unlocks a reveal: the password, re-checked against the keys file, or (automation)
+    /// the open wallet's name, for a caller the module has checked.
+    struct Unlock {
+        bool byPassword;
+        std::string secret;   // the password, or the wallet's name
+    };
+    /// Under the handle lock, with a wallet open: empty when `u` unlocks it, else why not.
+    std::string unlockError(const Unlock& u);
+    nlohmann::json revealViewKeyWith(const Unlock& u);
+    nlohmann::json revealTxKeyWith(const Unlock& u, const std::string& txid);
+    nlohmann::json exportSignedKeyImagesWith(const Unlock& u, bool all);
+    nlohmann::json receivedOutputsWith(const Unlock* u);
+    nlohmann::json signMessageWith(const Unlock& u, const std::string& message, const std::string& address);
 
     EmitFn m_emit;
     NodeResolver m_resolve;

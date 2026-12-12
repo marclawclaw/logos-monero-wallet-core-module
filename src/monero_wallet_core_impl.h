@@ -45,7 +45,8 @@ public:
     ///   restore_from_keys  { name, password, network, address, viewKey, spendKey?, restoreHeight(number) }
     ///   close_wallet       { }
     ///   rescan             { }
-    ///   create_transaction { address, amount (decimal atomic units), priority(number 0-3)?, accountIndex(number)?, paymentId? }
+    ///   create_transaction { address, amount (decimal atomic units), priority(number 0-3)?, accountIndex(number)?, paymentId?,
+    ///                        wallet? (refused unless it names the open wallet) }
     ///   commit_transaction { txHandle }
     ///   dispose_transaction{ txHandle }
     ///   change_password    { oldPassword, newPassword }
@@ -138,6 +139,26 @@ public:
     /// `address`'s spend key signed `message`: sign only what you mean to vouch for. Fails for a
     /// view-only wallet, which has no spend key.
     StdLogosResult signMessage(const std::string& password, const std::string& message, const std::string& address);
+
+    // ── Automation (marclawclaw fork; testnet) ───────────────────────────
+    //
+    // revealViewKey, revealTxKey, exportSignedKeyImages, receivedOutputs and signMessage
+    // WITHOUT the password, for monero_wallet_backend only: it serves them to a module the
+    // wallet's custodian granted automation on that wallet (monero_wallet_backend's
+    // docs/automation.md). Any other caller, the host included, is refused. `wallet` must be the
+    // open wallet's name, checked under the wallet lock, so they work only while the custodian
+    // has that wallet open: a wallet opened for automation is HOT, its funds at risk from any
+    // module the backend serves.
+    //
+    // The caller check is this module's first: until Logos core grants per-method capabilities
+    // (LOGOS-MODULE-CAPABILITY-AUTHORITY), it rests on the caller identity the host reports.
+    // Same replies as the password forms.
+
+    StdLogosResult revealViewKeyUnlocked(const std::string& wallet);
+    StdLogosResult revealTxKeyUnlocked(const std::string& wallet, const std::string& txid);
+    StdLogosResult exportSignedKeyImagesUnlocked(const std::string& wallet, bool all);
+    StdLogosResult receivedOutputsUnlocked(const std::string& wallet);
+    StdLogosResult signMessageUnlocked(const std::string& wallet, const std::string& message, const std::string& address);
 
     /// Wallet names present in this instance's wallets directory.
     LogosList listWallets();
