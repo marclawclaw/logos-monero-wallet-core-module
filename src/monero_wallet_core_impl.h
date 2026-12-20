@@ -53,6 +53,12 @@ public:
     ///
     /// Returns `{ jobId, receipt }`. The receipt is required by every follow-up call so a
     /// job id alone (which crosses the event plane) authorises nothing.
+    ///
+    /// create_transaction, commit_transaction and dispose_transaction answer monero_wallet_backend
+    /// only (logos::currentCaller()), as the `...Unlocked` calls below do: any other caller is
+    /// refused `not authorized`, so no other module can build or relay a transaction past the
+    /// backend's approver. The host is refused too unless the process was started with
+    /// MONERO_WALLET_CORE_ALLOW_HOST=1 (the doctests and tools/). See caller_gate.h.
     StdLogosResult startJob(const std::string& kind, const LogosMap& params);
 
     /// `{ ok, state: "queued"|"running"|"done"|"failed", progress, error }`.
@@ -165,6 +171,7 @@ public:
     bool walletExists(const std::string& name);
 
     /// Delete a wallet's files for good: `<name>`, `<name>.address.txt`, then `<name>.keys`.
+    /// Answers monero_wallet_backend only, like the transaction tickets (caller_gate.h).
     /// Refused while that wallet is open, opening or closing, or while any queued or running job
     /// names it. Permanent by design: the money stays on the chain, and only the recovery phrase
     /// (or the keys) reaches it again. The keys file goes last, so a failure part-way leaves the

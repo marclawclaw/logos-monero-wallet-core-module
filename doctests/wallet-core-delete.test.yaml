@@ -44,7 +44,8 @@ sections:
           rm -rf "$LOGOSCTL_CONFIG_DIR"; mkdir -p "$LOGOSCTL_CONFIG_DIR" home
           C=./logos/bin/logosctl
           printf 'modules_dirs: [%s]\n' "$PWD/tree/modules" | $C daemon config set - > /dev/null
-          HOME="$PWD/home" $C daemon start --detach
+          # The command line is refused the build, send and delete calls unless this says otherwise.
+          MONERO_WALLET_CORE_ALLOW_HOST=1 HOME="$PWD/home" $C daemon start --detach
           trap './logos/bin/logosctl daemon stop > /dev/null 2>&1 || true' EXIT
           # Every connection direct ("Use Tor for" Nothing): a callers.json admits logosctl.
           $C module load monero_node_module; sleep 1

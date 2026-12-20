@@ -1,9 +1,11 @@
 #include "monero_wallet_core_impl.h"
 
+#include <cstdlib>
 #include <filesystem>
 
 #include <logos_caller.h>
 
+#include "caller_gate.h"
 #include "logos_sdk.h"
 #include "wallet_runtime.h"
 
@@ -24,6 +26,19 @@ StdLogosResult fromJson(const json& j) {
 const char* const kAutomationCaller = "monero_wallet_backend";
 
 bool automationCaller() { return logos::currentCaller().isModule(kAutomationCaller); }
+
+// The command line (the host) may build, send and delete only when the operator started this
+// process with MONERO_WALLET_CORE_ALLOW_HOST=1: for the doctests and tools/, never a real install.
+bool hostCallsAllowed() {
+    static const bool allowed = [] {
+        const char* v = std::getenv("MONERO_WALLET_CORE_ALLOW_HOST");
+        return v && std::string(v) == "1";
+    }();
+    return allowed;
+}
+
+// Read on the dispatching thread, at the top of the handler.
+bool mayTransact() { return caller_gate::admits(logos::currentCaller(), hostCallsAllowed()); }
 
 StdLogosResult notAutomationCaller() {
     return {false, {}, std::string("not authorized: only ") + kAutomationCaller + " may call this"};
@@ -76,6 +91,9 @@ LogosShutdown MoneroWalletCoreImpl::aboutToUnload() {
 }
 
 StdLogosResult MoneroWalletCoreImpl::startJob(const std::string& kind, const LogosMap& params) {
+    // Building, committing and disposing a transaction are the backend's: a build any module could
+    // start, and a commit it could relay, would spend from the open wallet past the approver.
+    if (caller_gate::spendKind(kind) && !mayTransact()) return {false, {}, caller_gate::refusal()};
     return fromJson(m_rt->startJob(kind, params));
 }
 LogosMap MoneroWalletCoreImpl::jobStatus(const std::string& jobId, const std::string& receipt) {
@@ -145,7 +163,10 @@ StdLogosResult MoneroWalletCoreImpl::signMessageUnlocked(const std::string& wall
 }
 LogosList MoneroWalletCoreImpl::listWallets() { return m_rt->listWallets(); }
 bool MoneroWalletCoreImpl::walletExists(const std::string& name) { return m_rt->walletExists(name); }
-StdLogosResult MoneroWalletCoreImpl::deleteWallet(const std::string& name) { return fromJson(m_rt->deleteWallet(name)); }
+StdLogosResult MoneroWalletCoreImpl::deleteWallet(const std::string& name) {
+    if (!mayTransact()) return {false, {}, caller_gate::refusal()};
+    return fromJson(m_rt->deleteWallet(name));
+}
 
 LogosMap MoneroWalletCoreImpl::libraryVersion() {
     return json{{"module", MONERO_WALLET_CORE_VERSION}, {"monero_c", MONERO_C_VERSION},

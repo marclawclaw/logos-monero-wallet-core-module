@@ -36,5 +36,18 @@
       packages = lib.genAttrs targets (system: module.packages.${system} // {
         monero-c = logos-monero-nix.packages.${system}.monero-c;
       });
+
+      # Who may build, send and delete, against the caller documents the host pushes: no wallet,
+      # no monero_c, so it builds in seconds.
+      checks.x86_64-linux.caller-gate =
+        let pkgs = logos-module-builder.inputs.nixpkgs.legacyPackages.x86_64-linux;
+        in pkgs.runCommandCC "caller-gate-test" { buildInputs = [ pkgs.nlohmann_json ]; } ''
+          mkdir -p src tests
+          cp ${./src/caller_gate.h} src/caller_gate.h
+          cp ${./tests/caller_gate_test.cpp} tests/caller_gate_test.cpp
+          g++ -std=c++17 -Wall -Wextra -Werror -I${logos-module-builder.inputs.logos-cpp-sdk}/cpp \
+            tests/caller_gate_test.cpp -o caller_gate_test
+          ./caller_gate_test | tee $out
+        '';
     };
 }

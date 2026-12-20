@@ -60,7 +60,7 @@ HTTP_PORT=$(cat "$W/http.port"); SOCKS_PORT=$(cat "$W/socks.port")
 
 mkdir -p "$LOGOSCTL_CONFIG_DIR"
 printf 'modules_dirs: [%s]\n' "$TREE" | ctl daemon config set - > /dev/null
-HOME="$W/home" ctl daemon start --detach > /dev/null
+MONERO_WALLET_CORE_ALLOW_HOST=1 HOME="$W/home" ctl daemon start --detach > /dev/null
 # Only the wallet backend may set "Use Tor for": admit logosctl, read when the node loads.
 ctl module load monero_node_module > /dev/null; sleep 1
 printf '%s\n' '{"allowHost":true}' > "$(ls -d "$LOGOSCTL_CONFIG_DIR"/data/monero_node_module/*/ | head -1)callers.json"

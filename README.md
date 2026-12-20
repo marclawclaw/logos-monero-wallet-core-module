@@ -73,6 +73,28 @@ The caller check rests on the caller identity the host reports, and until Logos 
 per-method capabilities (LOGOS-MODULE-CAPABILITY-AUTHORITY) the password forms stay callable by any
 module that has the password. For mainnet these calls become per-method grants to the backend alone.
 
+### Who may build, send and delete
+
+`startJob` of kind `create_transaction`, `commit_transaction` or `dispose_transaction`, and
+`deleteWallet`, answer `monero_wallet_backend` only (`logos::currentCaller()`); any other caller,
+the host included, is refused with `not authorized: only monero_wallet_backend may build, send or
+delete`. Before this, any installed module could build a transaction on the open wallet and
+commit it, no password, past the approver the backend puts in front of a send. The backend is the
+one caller that needs them: it builds a send, holds it for approval and commits it.
+
+The command line is the host. The doctests and `tools/` drive this module with it, so they start
+the daemon with `MONERO_WALLET_CORE_ALLOW_HOST=1`, which lets the host make these calls and nothing
+else. Leave it unset in a real install: the host's identity is also what other apps' views present.
+
+Still open to any caller, and no spend: reading `status`, `balance`, `address`, `history`,
+`listWallets`; `close_wallet` and `rescan` (a wallet closed is a wallet nothing can spend from, and
+automation then stops); opening, creating and restoring a wallet and `change_password`, which each
+need the wallet's password. Key material leaves only through the password forms, which need it, and
+the five `...Unlocked` calls, which answer the backend alone. A handle from `create_transaction`
+dies with the wallet it was built on: closing a wallet drops every pending handle, a wallet cannot
+be opened over another, and handle ids are never reused, so `commit_transaction` refuses one
+built on a wallet since closed or swapped as `unknown txHandle`.
+
 On `regtest` a wallet refreshes from a fakechain: it accepts blocks whose hard fork version is not
 mainnet's at their height (`LOGOS_Wallet_setAllowMismatchedDaemonVersion`, monero-wallet-rpc's
 `--allow-mismatched-daemon-version`), and scans from height 0 on every open, since wallet2 keeps its
