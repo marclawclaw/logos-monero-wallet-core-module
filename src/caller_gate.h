@@ -10,7 +10,7 @@
 ///
 /// Before this, any installed module could call `startJob("create_transaction")` and then
 /// `startJob("commit_transaction")` on whatever wallet was open, no password, past the approver
-/// that monero_wallet_backend puts in front of a send. Now only monero_wallet_backend may: it is
+/// that phi_monero_wallet_backend puts in front of a send. Now only phi_monero_wallet_backend may: it is
 /// the one caller that needs them, and it holds the approval step.
 ///
 /// The host (the logoscore command line, what the doctests and tools/ drive this module with) is
@@ -20,7 +20,7 @@
 namespace caller_gate {
 
 /// The one module the transaction and delete calls answer.
-inline const char* backendName() { return "monero_wallet_backend"; }
+inline const char* backendName() { return "phi_monero_wallet_backend"; }
 
 /// The ticket kinds that build, relay or drop a transaction.
 inline bool spendKind(const std::string& kind) {

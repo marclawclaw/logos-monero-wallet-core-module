@@ -1,4 +1,4 @@
-name: monero_wallet_core_module creates and syncs a stagenet wallet
+name: phi_monero_wallet_core_module creates and syncs a stagenet wallet
 project_name: logos-monero-wallet-core-module
 
 # Every build is a flake URL rather than a bare `nix build`: the harness runs each step in a
@@ -37,7 +37,7 @@ sections:
           cp -rL result-node/modules/* result-core/modules/* result-tor/modules/* tree/modules/
           chmod -R u+w tree
           ls tree/modules
-        expect_contains: ["monero_node_module", "monero_wallet_core_module", "tor_module"]
+        expect_contains: ["monero_node_module", "phi_monero_wallet_core_module", "tor_module"]
 
       - title: "The LGPL library and its license ship beside the plugin, not linked into it"
         # LGPL-3.0 compliance rests on monero_c being a SEPARATE shared library a user can
@@ -45,9 +45,9 @@ sections:
         # payload rather than assuming the builder staged them.
         run: |
           set -eu
-          ls result-core/modules/monero_wallet_core_module
+          ls result-core/modules/phi_monero_wallet_core_module
         expect_contains:
-          ["libmonero_wallet2_api_c", "monero_wallet_core_module_plugin", "LICENSE.monero_c"]
+          ["libmonero_wallet2_api_c", "phi_monero_wallet_core_module_plugin", "LICENSE.monero_c"]
 
   - title: "Create a wallet through a ticket and wait for it to settle"
     steps:
@@ -67,7 +67,7 @@ sections:
           ./logos/bin/logosctl module load monero_node_module; sleep 1
           printf '%s\n' '{"allowHost":true}' > "$(ls -d "$LOGOSCTL_CONFIG_DIR"/data/monero_node_module/*/ | head -1)callers.json"
           ./logos/bin/logosctl module unload monero_node_module; sleep 1
-          ./logos/bin/logosctl module load monero_wallet_core_module
+          ./logos/bin/logosctl module load phi_monero_wallet_core_module
           ./logos/bin/logosctl call monero_node_module set_tor_use stagenet none
           ./logos/bin/logosctl call monero_node_module init_defaults
           # wallet2 binds its daemon at init, so the node has to be reachable BEFORE the
@@ -85,13 +85,13 @@ sections:
               done
               ;;
           esac
-          j=$(./logos/bin/logosctl call monero_wallet_core_module startJob create_wallet \
+          j=$(./logos/bin/logosctl call phi_monero_wallet_core_module startJob create_wallet \
                 'json:{"name":"doctest","password":"pw","network":"stagenet"}')
           echo "$j"
           id=$(printf '%s' "$j" | python3 -c 'import json,sys;print(json.load(sys.stdin)["result"]["value"]["jobId"])')
           rcpt=$(printf '%s' "$j" | python3 -c 'import json,sys;print(json.load(sys.stdin)["result"]["value"]["receipt"])')
           for i in $(seq 1 60); do
-            s=$(./logos/bin/logosctl call monero_wallet_core_module jobStatus "$id" "$rcpt")
+            s=$(./logos/bin/logosctl call phi_monero_wallet_core_module jobStatus "$id" "$rcpt")
             case "$s" in *'"done"'*|*'"failed"'*) break;; esac
             sleep 2
           done
@@ -99,7 +99,7 @@ sections:
           # The engine reaches the daemon on its worker thread, so a status read taken the
           # instant the job settles still says connected:false. Poll it.
           for i in $(seq 1 30); do
-            st=$(./logos/bin/logosctl call monero_wallet_core_module status)
+            st=$(./logos/bin/logosctl call phi_monero_wallet_core_module status)
             case "$st" in *'"connected":true'*) break;; esac
             sleep 2
           done

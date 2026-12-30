@@ -20,10 +20,10 @@ export LOGOSCTL_CONFIG_DIR="$W/session"
 ctl() { "$LOGOS/bin/logosctl" "$@"; }
 field() { python3 -c 'import json,sys;print(json.loads(sys.stdin.read())["result"]["value"][sys.argv[1]])' "$1"; }
 job() {
-  j=$(ctl call monero_wallet_core_module startJob "$1" "json:$2")
+  j=$(ctl call phi_monero_wallet_core_module startJob "$1" "json:$2")
   id=$(printf '%s' "$j" | field jobId); rc=$(printf '%s' "$j" | field receipt)
   for _ in $(seq 1 90); do
-    s=$(ctl call monero_wallet_core_module jobStatus "$id" "$rc")
+    s=$(ctl call phi_monero_wallet_core_module jobStatus "$id" "$rc")
     case "$s" in *'"done"'*|*'"failed"'*) break;; esac
     sleep 1
   done
@@ -31,7 +31,7 @@ job() {
 }
 status_until() {
   for _ in $(seq 1 "$2"); do
-    st=$(ctl call monero_wallet_core_module status) || st=""
+    st=$(ctl call phi_monero_wallet_core_module status) || st=""
     case "$st" in *"$1"*) printf '%s\n' "$st"; return 0;; esac
     sleep 2
   done
@@ -65,7 +65,7 @@ MONERO_WALLET_CORE_ALLOW_HOST=1 HOME="$W/home" ctl daemon start --detach > /dev/
 ctl module load monero_node_module > /dev/null; sleep 1
 printf '%s\n' '{"allowHost":true}' > "$(ls -d "$LOGOSCTL_CONFIG_DIR"/data/monero_node_module/*/ | head -1)callers.json"
 ctl module unload monero_node_module > /dev/null; sleep 1
-ctl module load monero_wallet_core_module > /dev/null
+ctl module load phi_monero_wallet_core_module > /dev/null
 ctl call monero_node_module set_tor_use mainnet "$TOR_USE"
 ctl call monero_node_module set_node_config mainnet \
   "str:{\"url\":\"http://127.0.0.1:$HTTP_PORT\",\"onionUrl\":\"http://$ONION:18089\",\"proxy\":\"socks5h://127.0.0.1:$SOCKS_PORT\"}"
@@ -82,10 +82,10 @@ send() {
 if [ "$MODE" = stalled ]; then
   for _ in $(seq 1 60); do [ "$(count '\.bin' "$W/direct.log")" -gt 0 ] && break; sleep 1; done
   # While wallet2 waits on the held request; logosctl's own deadline is 20 s.
-  t0=$(date +%s); st=$(ctl call monero_wallet_core_module status) || st=""; t1=$(date +%s)
+  t0=$(date +%s); st=$(ctl call phi_monero_wallet_core_module status) || st=""; t1=$(date +%s)
   [ $((t1 - t0)) -le 3 ] && echo "status while held: answered" || echo "status while held: $((t1 - t0)) s"
   printf '%s\n' "$st" | grep -o '"route":"[a-z_]*"' || true
-  ctl call monero_wallet_core_module address 0 0 | grep -q '"result":"4' && echo "address while held: answered"
+  ctl call phi_monero_wallet_core_module address 0 0 | grep -q '"result":"4' && echo "address while held: answered"
   # Never released: no new block for 90 s, and the engine drops the direct node to move.
   status_until '"route":"tor"' 240
   t2=$(date +%s); [ $((t2 - t0)) -le 150 ] && echo "moved to Tor: within 150 s" || echo "moved to Tor: after $((t2 - t0)) s"

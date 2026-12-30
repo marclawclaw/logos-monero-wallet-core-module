@@ -1,4 +1,4 @@
-name: monero_wallet_core_module under "Use Tor for"
+name: phi_monero_wallet_core_module under "Use Tor for"
 project_name: logos-monero-wallet-core-module
 
 # Which node the wallet engine asks, and for what, in each mode. Two fronts stand before one
@@ -45,7 +45,7 @@ sections:
           nix build 'github:logos-co/logos-tor-module#install-portable' -o result-tor
           mkdir -p tree/modules
           cp -rL result-node/modules/* result-core/modules/* result-tor/modules/* tree/modules/
-        expect_contains: ["monero_wallet_core_module", "tor_module", "fronts.py", "modes.sh"]
+        expect_contains: ["phi_monero_wallet_core_module", "tor_module", "fronts.py", "modes.sh"]
 
   - title: "Only what identifies you"
     steps:

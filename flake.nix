@@ -1,5 +1,5 @@
 {
-  description = "Logos monero_wallet_core_module — in-process Monero wallet engine wrapping monero_c (wallet2 C ABI).";
+  description = "Logos phi_monero_wallet_core_module — in-process Monero wallet engine wrapping monero_c (wallet2 C ABI).";
 
   inputs = {
     logos-module-builder.url = "github:logos-co/logos-module-builder";

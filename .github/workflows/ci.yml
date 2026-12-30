@@ -68,7 +68,7 @@ jobs:
         run: |
           set -euo pipefail
           nix build -L .#install-portable -o result
-          payload=result/modules/monero_wallet_core_module
+          payload=result/modules/phi_monero_wallet_core_module
           ls -l "$payload"
           # A glob rather than `ls | grep`: the extension is .so / .dylib / .dll by platform.
           set -- "$payload"/libmonero_wallet2_api_c.*
