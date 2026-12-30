@@ -1,4 +1,4 @@
-name: monero_wallet_core_module deletes a wallet's files, and only when nothing holds it
+name: phi_monero_wallet_core_module deletes a wallet's files, and only when nothing holds it
 project_name: logos-monero-wallet-core-module
 
 # Same harness rules as wallet-core-stagenet.test.yaml: every build is a flake URL (CI pins
@@ -33,7 +33,7 @@ sections:
           mkdir -p tree/modules
           cp -rL result-node/modules/* result-core/modules/* result-tor/modules/* tree/modules/
           chmod -R u+w tree
-        expect_contains: ["monero_node_module", "monero_wallet_core_module", "tor_module"]
+        expect_contains: ["monero_node_module", "phi_monero_wallet_core_module", "tor_module"]
 
   - title: "Delete a wallet"
     steps:
@@ -51,7 +51,7 @@ sections:
           $C module load monero_node_module; sleep 1
           printf '%s\n' '{"allowHost":true}' > "$(ls -d "$LOGOSCTL_CONFIG_DIR"/data/monero_node_module/*/ | head -1)callers.json"
           $C module unload monero_node_module; sleep 1
-          $C module load monero_wallet_core_module
+          $C module load phi_monero_wallet_core_module
           $C call monero_node_module set_tor_use stagenet none > /dev/null
           $C call monero_node_module init_defaults > /dev/null
           health=$($C call monero_node_module node_health stagenet)
@@ -67,31 +67,31 @@ sections:
           esac
           # job <kind> <json params>: start a ticket and wait for it to settle.
           job() {
-            j=$($C call monero_wallet_core_module startJob "$1" "json:$2")
+            j=$($C call phi_monero_wallet_core_module startJob "$1" "json:$2")
             id=$(printf '%s' "$j" | python3 -c 'import json,sys;print(json.load(sys.stdin)["result"]["value"]["jobId"])')
             rcpt=$(printf '%s' "$j" | python3 -c 'import json,sys;print(json.load(sys.stdin)["result"]["value"]["receipt"])')
             for i in $(seq 1 60); do
-              s=$($C call monero_wallet_core_module jobStatus "$id" "$rcpt")
+              s=$($C call phi_monero_wallet_core_module jobStatus "$id" "$rcpt")
               case "$s" in *'"done"'*|*'"failed"'*) break;; esac
               sleep 2
             done
             echo "$1: $s"
           }
           job create_wallet '{"name":"gone","password":"pw","network":"stagenet"}'
-          echo "while open: $($C call monero_wallet_core_module deleteWallet gone)"
-          echo "outside the directory: $($C call monero_wallet_core_module deleteWallet ../gone)"
+          echo "while open: $($C call phi_monero_wallet_core_module deleteWallet gone)"
+          echo "outside the directory: $($C call phi_monero_wallet_core_module deleteWallet ../gone)"
           job close_wallet '{}'
-          echo "deleted: $($C call monero_wallet_core_module deleteWallet gone)"
+          echo "deleted: $($C call phi_monero_wallet_core_module deleteWallet gone)"
           echo "files left: [$(find "$LOGOSCTL_CONFIG_DIR/data" -name 'gone*' | wc -l | tr -d ' ')]"
-          echo "listed: $($C call monero_wallet_core_module listWallets)"
-          echo "again: $($C call monero_wallet_core_module deleteWallet gone)"
+          echo "listed: $($C call phi_monero_wallet_core_module listWallets)"
+          echo "again: $($C call phi_monero_wallet_core_module deleteWallet gone)"
           job create_wallet '{"name":"gone","password":"pw2","network":"stagenet"}'
           $C daemon stop
         expect_contains:
-          - 'while open: {"method":"deleteWallet","module":"monero_wallet_core_module","result":{"error":"close the wallet first"'
-          - 'outside the directory: {"method":"deleteWallet","module":"monero_wallet_core_module","result":{"error":"bad wallet name"'
+          - 'while open: {"method":"deleteWallet","module":"phi_monero_wallet_core_module","result":{"error":"close the wallet first"'
+          - 'outside the directory: {"method":"deleteWallet","module":"phi_monero_wallet_core_module","result":{"error":"bad wallet name"'
           - '"removed":["gone","gone.address.txt","gone.keys"]'
           - 'files left: [0]'
-          - 'listed: {"method":"listWallets","module":"monero_wallet_core_module","result":[]'
+          - 'listed: {"method":"listWallets","module":"phi_monero_wallet_core_module","result":[]'
           - '"error":"no such wallet: gone"'
-          - 'create_wallet: {"method":"jobStatus","module":"monero_wallet_core_module","result":{"error":"","ok":true,"progress":null,"state":"done"}'
+          - 'create_wallet: {"method":"jobStatus","module":"phi_monero_wallet_core_module","result":{"error":"","ok":true,"progress":null,"state":"done"}'

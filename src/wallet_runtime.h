@@ -56,7 +56,7 @@ public:
     nlohmann::json signMessage(const std::string& password, const std::string& message, const std::string& address);
 
     // The same five, unlocked by naming the open wallet instead of by its password: for
-    // monero_wallet_backend's automation path, which the module checks the caller of. `wallet`
+    // phi_monero_wallet_backend's automation path, which the module checks the caller of. `wallet`
     // must be the open wallet's name, checked under the handle lock, so a wallet closed and
     // another opened in between is refused rather than read.
     nlohmann::json revealViewKeyUnlocked(const std::string& wallet);

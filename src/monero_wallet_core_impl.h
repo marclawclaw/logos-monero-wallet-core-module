@@ -54,7 +54,7 @@ public:
     /// Returns `{ jobId, receipt }`. The receipt is required by every follow-up call so a
     /// job id alone (which crosses the event plane) authorises nothing.
     ///
-    /// create_transaction, commit_transaction and dispose_transaction answer monero_wallet_backend
+    /// create_transaction, commit_transaction and dispose_transaction answer phi_monero_wallet_backend
     /// only (logos::currentCaller()), as the `...Unlocked` calls below do: any other caller is
     /// refused `not authorized`, so no other module can build or relay a transaction past the
     /// backend's approver. The host is refused too unless the process was started with
@@ -149,8 +149,8 @@ public:
     // ── Automation (marclawclaw fork; testnet) ───────────────────────────
     //
     // revealViewKey, revealTxKey, exportSignedKeyImages, receivedOutputs and signMessage
-    // WITHOUT the password, for monero_wallet_backend only: it serves them to a module the
-    // wallet's custodian granted automation on that wallet (monero_wallet_backend's
+    // WITHOUT the password, for phi_monero_wallet_backend only: it serves them to a module the
+    // wallet's custodian granted automation on that wallet (phi_monero_wallet_backend's
     // docs/automation.md). Any other caller, the host included, is refused. `wallet` must be the
     // open wallet's name, checked under the wallet lock, so they work only while the custodian
     // has that wallet open: a wallet opened for automation is HOT, its funds at risk from any
@@ -171,7 +171,7 @@ public:
     bool walletExists(const std::string& name);
 
     /// Delete a wallet's files for good: `<name>`, `<name>.address.txt`, then `<name>.keys`.
-    /// Answers monero_wallet_backend only, like the transaction tickets (caller_gate.h).
+    /// Answers phi_monero_wallet_backend only, like the transaction tickets (caller_gate.h).
     /// Refused while that wallet is open, opening or closing, or while any queued or running job
     /// names it. Permanent by design: the money stays on the chain, and only the recovery phrase
     /// (or the keys) reaches it again. The keys file goes last, so a failure part-way leaves the

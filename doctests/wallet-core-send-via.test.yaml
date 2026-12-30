@@ -1,4 +1,4 @@
-name: monero_wallet_core_module sends through a public node over Tor
+name: phi_monero_wallet_core_module sends through a public node over Tor
 project_name: logos-monero-wallet-core-module
 
 # The engine on its own, against a private stagenet node: an offline monerod at difficulty 1,

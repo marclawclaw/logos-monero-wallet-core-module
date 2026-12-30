@@ -13,7 +13,7 @@ else()
 endif()
 
 logos_module(
-    NAME monero_wallet_core_module
+    NAME phi_monero_wallet_core_module
     SOURCES
         src/monero_wallet_core_impl.h
         src/monero_wallet_core_impl.cpp
@@ -30,12 +30,12 @@ logos_module(
 
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/metadata.json" _mw_metadata_json)
 string(JSON MONERO_WALLET_CORE_VERSION GET "${_mw_metadata_json}" version)
-target_compile_definitions(monero_wallet_core_module_module_plugin
+target_compile_definitions(phi_monero_wallet_core_module_module_plugin
     PRIVATE MONERO_WALLET_CORE_VERSION="${MONERO_WALLET_CORE_VERSION}"
             MONERO_C_VERSION="0.18.5.3-RC1")
 
 if(WIN32)
-    target_link_libraries(monero_wallet_core_module_module_plugin PRIVATE ws2_32 iphlpapi)
+    target_link_libraries(phi_monero_wallet_core_module_module_plugin PRIVATE ws2_32 iphlpapi)
 elseif(NOT APPLE)
-    target_link_libraries(monero_wallet_core_module_module_plugin PRIVATE stdc++ m pthread)
+    target_link_libraries(phi_monero_wallet_core_module_module_plugin PRIVATE stdc++ m pthread)
 endif()

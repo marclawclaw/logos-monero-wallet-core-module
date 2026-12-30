@@ -1,6 +1,6 @@
 # logos-monero-wallet-core-module
 
-`monero_wallet_core_module` — the Logos Monero wallet family's **in-process engine**. It wraps
+`phi_monero_wallet_core_module` — the Logos Monero wallet family's **in-process engine**. It wraps
 [monero_c](https://github.com/MrCyjaneK/monero_c) (the C ABI form of Monero's own `wallet2_api.h`),
 so the wallet inherits the reference implementation's semantics — seed, wallet file, subaddresses,
 sync, transaction construction — with **no subprocess and no bundled executable**.
@@ -61,7 +61,7 @@ This fork adds the same five calls unlocked by naming the open wallet instead of
 `revealViewKeyUnlocked(wallet)`, `revealTxKeyUnlocked(wallet, txid)`,
 `exportSignedKeyImagesUnlocked(wallet, all)`, `receivedOutputsUnlocked(wallet)` and
 `signMessageUnlocked(wallet, message, address)`, with the same replies. They answer
-`monero_wallet_backend` only (`logos::currentCaller()`; the host and every other module are
+`phi_monero_wallet_backend` only (`logos::currentCaller()`; the host and every other module are
 refused as `not authorized`), and only for `wallet`, the open wallet, checked under the wallet
 lock: once the custodian closes it, or opens another, they refuse. The backend serves them to a
 module the wallet's custodian granted automation on that wallet; see its `docs/automation.md`.
@@ -76,8 +76,8 @@ module that has the password. For mainnet these calls become per-method grants t
 ### Who may build, send and delete
 
 `startJob` of kind `create_transaction`, `commit_transaction` or `dispose_transaction`, and
-`deleteWallet`, answer `monero_wallet_backend` only (`logos::currentCaller()`); any other caller,
-the host included, is refused with `not authorized: only monero_wallet_backend may build, send or
+`deleteWallet`, answer `phi_monero_wallet_backend` only (`logos::currentCaller()`); any other caller,
+the host included, is refused with `not authorized: only phi_monero_wallet_backend may build, send or
 delete`. Before this, any installed module could build a transaction on the open wallet and
 commit it, no password, past the approver the backend puts in front of a send. The backend is the
 one caller that needs them: it builds a send, holds it for approval and commits it.

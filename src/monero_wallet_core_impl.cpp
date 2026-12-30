@@ -23,7 +23,7 @@ StdLogosResult fromJson(const json& j) {
 
 // The one module the password-free automation calls answer: it grants them per wallet, to a
 // module the wallet's custodian named. Read on the dispatching thread, at the top of the handler.
-const char* const kAutomationCaller = "monero_wallet_backend";
+const char* const kAutomationCaller = "phi_monero_wallet_backend";
 
 bool automationCaller() { return logos::currentCaller().isModule(kAutomationCaller); }
 
