@@ -7,7 +7,7 @@
     # marclawclaw's fork adds LOGOS_Wallet_exportSignedKeyImages, which exportSignedKeyImages needs,
     # and LOGOS_Wallet_setAllowMismatchedDaemonVersion, which a regtest wallet needs to refresh.
     logos-monero-nix = {
-      url = "github:marclawclaw/logos-monero-nix/e9d0b1f62507dadd1e284f11fdb2380255336d47";
+      url = "github:marclawclaw/logos-monero-nix/b363ac02f17ac28743f0befd9623c91aa7185890";
       inputs.logos-nix.follows = "logos-module-builder/logos-nix";
       inputs.nixpkgs.follows = "logos-module-builder/nixpkgs";
     };
