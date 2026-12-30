@@ -514,13 +514,13 @@
         "narHash": "sha256-KO+t65A0cWGUb8MiQQ9IWTG+U81BIkiI2TY1Gukhdkw=",
         "owner": "marclawclaw",
         "repo": "logos-monero-nix",
-        "rev": "e9d0b1f62507dadd1e284f11fdb2380255336d47",
+        "rev": "b363ac02f17ac28743f0befd9623c91aa7185890",
         "type": "github"
       },
       "original": {
         "owner": "marclawclaw",
         "repo": "logos-monero-nix",
-        "rev": "e9d0b1f62507dadd1e284f11fdb2380255336d47",
+        "rev": "b363ac02f17ac28743f0befd9623c91aa7185890",
         "type": "github"
       }
     },
