@@ -1,5 +1,13 @@
 # logos-monero-wallet-core-module
 
+> This is a fork of
+> [logos-co/logos-monero-wallet-core-module](https://github.com/logos-co/logos-monero-wallet-core-module),
+> used by [zXMR](https://github.com/marclawclaw/zxmr). zXMR uses the
+> [`automation`](https://github.com/marclawclaw/logos-monero-wallet-core-module/tree/automation)
+> branch, which has changes that this one does not. [Why we use
+> forks](https://github.com/marclawclaw/zxmr#why-we-use-forks) says what we added and when we can
+> drop it.
+
 `monero_wallet_core_module` — the Logos Monero wallet family's **in-process engine**. It wraps
 [monero_c](https://github.com/MrCyjaneK/monero_c) (the C ABI form of Monero's own `wallet2_api.h`),
 so the wallet inherits the reference implementation's semantics — seed, wallet file, subaddresses,
